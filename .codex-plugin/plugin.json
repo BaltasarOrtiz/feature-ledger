@@ -1,0 +1,28 @@
+{
+  "name": "feature-ledger",
+  "version": "0.1.0",
+  "description": "Run substantial software work from one living feature ledger: verbatim specs, commit-linked tasks, append-only log.",
+  "author": {
+    "name": "BaltasarOrtiz",
+    "url": "https://github.com/BaltasarOrtiz"
+  },
+  "homepage": "https://github.com/BaltasarOrtiz/feature-ledger",
+  "repository": "https://github.com/BaltasarOrtiz/feature-ledger",
+  "license": "MIT",
+  "keywords": ["skills", "workflow", "spec-driven", "tdd", "commits", "handoff"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Feature Ledger",
+    "shortDescription": "Spec-driven, task-by-task delivery from one living document.",
+    "longDescription": "feature-ledger 0.1.0: a ledger of verbatim specs with evidence, tasks that carry their commit hash and an append-only log, driving RED-first delivery, one conventional commit per work unit, an independent review and one bounded correction batch.",
+    "developerName": "BaltasarOrtiz",
+    "category": "Coding",
+    "capabilities": [],
+    "websiteURL": "https://github.com/BaltasarOrtiz/feature-ledger",
+    "defaultPrompt": [
+      "Open a feature ledger for this work and deliver it task by task.",
+      "Resume the ledger in odd/tasks and continue with the next task.",
+      "Review this feature against its ledger and list blockers."
+    ]
+  }
+}

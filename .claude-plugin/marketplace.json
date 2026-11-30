@@ -1,0 +1,23 @@
+{
+  "name": "feature-ledger",
+  "description": "feature-ledger 0.1.0: run substantial software work from one living ledger with verbatim specs, commit-linked tasks and an append-only log.",
+  "owner": {
+    "name": "BaltasarOrtiz"
+  },
+  "plugins": [
+    {
+      "name": "feature-ledger",
+      "description": "Run substantial work from a feature ledger: verbatim specs with evidence, tasks with commit hashes, RED-first delivery, one commit per work unit, independent review and one bounded correction batch.",
+      "version": "0.1.0",
+      "source": "./",
+      "skills": ["./skills/feature-ledger"],
+      "author": {
+        "name": "BaltasarOrtiz"
+      },
+      "homepage": "https://github.com/BaltasarOrtiz/feature-ledger",
+      "repository": "https://github.com/BaltasarOrtiz/feature-ledger",
+      "license": "MIT",
+      "keywords": ["skills", "workflow", "spec-driven", "tdd", "commits", "handoff"]
+    }
+  ]
+}
