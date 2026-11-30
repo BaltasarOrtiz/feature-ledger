@@ -1,0 +1,24 @@
+# feature-ledger
+
+> An Agent Skill that runs substantial software work from one living document (the feature ledger):
+> verbatim specs with evidence, tasks with commit hashes, an append-only log, RED-first delivery,
+> one conventional commit per work unit, an independent review and one bounded correction batch.
+
+## Start here
+
+- [SKILL.md](skills/feature-ledger/SKILL.md): when to use it, the loop, the hard rules
+
+## Reference
+
+- [Protocol](skills/feature-ledger/references/protocol.md): each phase, entry and exit criteria, resume and handoff
+- [Ledger format](skills/feature-ledger/references/ledger-format.md): exact grammar, what the linter enforces
+- [Commits](skills/feature-ledger/references/commits.md): layering, subjects, slice size
+- [Closure](skills/feature-ledger/references/closure.md): verification, probe, review, correction bound
+- [Harness adaptation](skills/feature-ledger/references/harness-adaptation.md): capability map, install locations, fallbacks
+
+## Assets and tools
+
+- [Template](skills/feature-ledger/assets/ledger-template.md)
+- [Worked example](skills/feature-ledger/assets/examples/csv-export.md)
+- [new-ledger.mjs](skills/feature-ledger/scripts/new-ledger.mjs): scaffold a ledger
+- [ledger-check.mjs](skills/feature-ledger/scripts/ledger-check.mjs): lint a ledger
