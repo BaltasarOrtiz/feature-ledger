@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Render docs/assets/feature-ledger.gif: an ASCII animation of the feature-ledger loop.
+"""Render docs/assets/feature-ledger.gif: a minimal monochrome animation of the feature-ledger loop.
 
 Usage:  python tools/make-banner.py [output.gif] [--png last-frame.png]
+        python tools/make-banner.py --light      # black on white instead of white on black
 
-Needs Python 3.9+ and Pillow (`pip install pillow`) and any monospace font with box-drawing
-glyphs (Consolas, DejaVu Sans Mono, Menlo). Set FONT=/path/to/font.ttf to override.
+Needs Python 3.9+, Pillow (`pip install pillow`) and any monospace font (Consolas, DejaVu Sans Mono,
+Menlo). Set FONT=/path/to/font.ttf to override.
 """
 import os
 import sys
@@ -12,19 +13,9 @@ from copy import deepcopy
 
 from PIL import Image, ImageDraw, ImageFont
 
-COLS, ROWS = 92, 40
+COLS, ROWS = 66, 22
 FONT_SIZE = 16
-BG = (13, 17, 23)
-PALETTE = {
-    "fg": (201, 209, 217),
-    "dim": (110, 118, 129),
-    "green": (63, 185, 80),
-    "cyan": (88, 166, 255),
-    "orange": (210, 153, 34),
-    "red": (248, 81, 73),
-    "purple": (188, 140, 255),
-    "white": (240, 246, 252),
-}
+PAD_X, PAD_Y = 28, 22
 
 FONT_CANDIDATES = [
     os.environ.get("FONT", ""),
@@ -34,46 +25,32 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
 ]
 
-LETTERS = {
-    "F": ["#####", "#....", "####.", "#....", "#...."],
-    "E": ["#####", "#....", "####.", "#....", "#####"],
-    "A": [".###.", "#...#", "#####", "#...#", "#...#"],
-    "T": ["#####", "..#..", "..#..", "..#..", "..#.."],
-    "U": ["#...#", "#...#", "#...#", "#...#", ".###."],
-    "R": ["####.", "#...#", "####.", "#..#.", "#...#"],
-    "L": ["#....", "#....", "#....", "#....", "#####"],
-    "D": ["####.", "#...#", "#...#", "#...#", "####."],
-    "G": [".####", "#....", "#..##", "#...#", ".####"],
-    " ": ["..", "..", "..", "..", ".."],
-}
-TITLE = "FEATURE LEDGER"
-SUBTITLE = "verbatim specs  .  commit-linked tasks  .  append-only log"
-PHASES = ["0 AUTH", "1 EXPLORE", "2 ASK", "3 LEDGER", "4 DELIVER", "5 CLOSE", "6 REPORT"]
-LOOP = ["RED", "GREEN", "CHECKS", "COMMIT", "LEDGER"]
-SPECS = [
-    ('S1.', '"Agregá un export a CSV al comando report. Que no cambie nada."'),
-    ("S2.", "--format csv prints a header and one RFC 4180 line per row"),
-    ("S3.", "out of scope: xlsx, streaming, the export command"),
-]
-TASKS = [
-    ("T1", "CSV field quoting", "3f9a2c1"),
-    ("T2", "wire --format csv into report", "b71d0e4"),
-    ("T3", "closure: verify, probe, review, record", "e08c5a7"),
+TITLE = "feature-ledger"
+TAGLINE = "specs quoted. tasks traced. log appended."
+PHASES = ["authorize", "explore", "ask", "ledger", "deliver", "close", "report"]
+TASKS = [("T1", "csv field quoting", "3f9a2c1"), ("T2", "wire --format csv", "b71d0e4"), ("T3", "close", "e08c5a7")]
+NOW = [
+    "intent is explicit, so the work may start",
+    "reference mapped, baseline measured",
+    "one scope question, answer quoted verbatim",
+    "ledger opened: specs quoted, tasks listed",
+    "per task: red, green, checks, commit, update the ledger",
+    "verify, probe, independent review, one fix batch",
+    "observed results, risk line, next step",
 ]
 LOGS = [
-    ("L1", "request, verbatim: Agregá un export a CSV al comando report..."),
-    ("L2", "baseline: tsc 0, eslint 0, 212 passed / 0 failed"),
-    ("L3", "explore: format switch at src/report/format.ts:12-30"),
-    ("L4", "T1 RED 5 failed -> GREEN 5 passed  (3f9a2c1)"),
-    ("L5", "T2 RED unknown format -> GREEN 219 passed  (b71d0e4)"),
-    ("L6", "review: 1 blocker fixed, recheck ok.  Risk: item 3"),
+    "L1 request, verbatim",
+    "L2 baseline 212 passed",
+    "L3 T1 red 5, green 5",
+    "L4 T2 red 1, green 219",
+    "L5 review, 1 fix, recheck",
 ]
-GIT = [
-    ("d66e8e7", "docs: open the csv-export feature ledger"),
-    ("3f9a2c1", "feat(csv): quote fields per RFC 4180"),
-    ("b71d0e4", "feat(report): serve --format csv"),
-    ("e08c5a7", "docs: record csv-export, its probe and the review"),
-]
+
+
+def theme(light):
+    if light:
+        return (255, 255, 255), {"hi": (0, 0, 0), "mid": (110, 110, 110), "lo": (200, 200, 200)}
+    return (0, 0, 0), {"hi": (255, 255, 255), "mid": (150, 150, 150), "lo": (70, 70, 70)}
 
 
 def load_font():
@@ -85,142 +62,66 @@ def load_font():
 
 class Grid:
     def __init__(self):
-        self.cells = [[(" ", "fg") for _ in range(COLS)] for _ in range(ROWS)]
+        self.cells = [[(" ", "lo") for _ in range(COLS)] for _ in range(ROWS)]
 
-    def put(self, x, y, text, color="fg"):
+    def put(self, x, y, text, tone="hi"):
         for i, ch in enumerate(text):
             if 0 <= x + i < COLS and 0 <= y < ROWS:
-                self.cells[y][x + i] = (ch, color)
+                self.cells[y][x + i] = (ch, tone)
 
 
-def draw_banner(g, n):
-    widths = [len(LETTERS[c][0]) for c in TITLE]
-    total = sum(widths) + len(TITLE) - 1
-    x0 = (COLS - total) // 2
-    x = x0
-    for idx, ch in enumerate(TITLE):
-        glyph = LETTERS[ch]
-        if idx < n:
-            color = "cyan" if idx < 7 else "purple"
-            for row, line in enumerate(glyph):
-                for col, cell in enumerate(line):
-                    if cell == "#":
-                        g.put(x + col, 1 + row, "\u2588", color)
-        x += widths[idx] + 1
-
-
-def draw_pipeline(g, phase):
-    for i, label in enumerate(PHASES):
-        x = 4 + i * 12
-        done, active = i < phase, i == phase
-        border = "green" if done else "cyan" if active else "dim"
-        text = "green" if done else "white" if active else "dim"
-        g.put(x, 9, "\u250c" + "\u2500" * 9 + "\u2510", border)
-        g.put(x, 10, "\u2502" + label.center(9) + "\u2502", border)
-        g.put(x + 1, 10, label.center(9), text)
-        g.put(x, 11, "\u2514" + "\u2500" * 9 + "\u2518", border)
-        if i < len(PHASES) - 1:
-            g.put(x + 11, 10, "\u203a", "green" if done else "dim")
-
-
-def draw_loop(g, phase, step):
-    x = 4
-    g.put(x, 13, "per task", "dim")
-    x += 10
-    for i, name in enumerate(LOOP):
-        if phase < 4:
-            color, dot = "dim", "\u25cb"
-        elif phase > 4 or i < step:
-            color, dot = "green", "\u25cf"
-        elif i == step:
-            color, dot = "orange", "\u25cf"
-        else:
-            color, dot = "dim", "\u25cb"
-        g.put(x, 13, dot + " " + name, color)
-        x += len(name) + 2
-        if i < len(LOOP) - 1:
-            g.put(x, 13, " \u2500\u2500\u25ba ", "dim")
-            x += 5
-
-
-def draw_panel(g, s):
-    if s["phase"] < 3:
-        return
-    w = 88
-    x0, y0 = 2, 15
-    title = " odd/tasks/csv-export.md "
-    g.put(x0, y0, "\u250c\u2500" + title + "\u2500" * (w - len(title) - 3) + "\u2510", "dim")
-    for r in range(1, 16):
-        g.put(x0, y0 + r, "\u2502", "dim")
-        g.put(x0 + w - 1, y0 + r, "\u2502", "dim")
-    g.put(x0, y0 + 17, "\u2514" + "\u2500" * (w - 2) + "\u2518", "dim")
-    x, y = x0 + 2, y0 + 1
-    g.put(x, y, "## Specs", "cyan")
-    for i, (sid, text) in enumerate(SPECS):
-        if i < s["specs"]:
-            g.put(x, y + 1 + i, sid, "purple")
-            g.put(x + 4, y + 1 + i, text, "fg")
-    y += 4
-    g.put(x, y, "## Tasks", "cyan")
-    for i, (tid, text, sha) in enumerate(TASKS):
-        if s["tasks"][i] == 0:
-            box, color = "[ ]", "dim"
-        elif s["tasks"][i] == 1:
-            box, color = "[~]", "orange"
-        else:
-            box, color = "[x]", "green"
-        g.put(x, y + 1 + i, box, color)
-        g.put(x + 4, y + 1 + i, tid, "purple")
-        g.put(x + 8, y + 1 + i, text, "fg" if s["tasks"][i] else "dim")
-        if s["tasks"][i] == 2:
-            g.put(x + 76, y + 1 + i, sha, "green")
-        elif s["tasks"][i] == 1:
-            g.put(x + 70, y + 1 + i, "working...", "orange")
-    y += 4
-    g.put(x, y, "## Log  (append-only)", "cyan")
-    for i, (lid, text) in enumerate(LOGS):
-        if i < s["log"]:
-            g.put(x, y + 1 + i, lid, "purple")
-            g.put(x + 4, y + 1 + i, text, "fg")
-
-
-def draw_git(g, s):
-    if s["phase"] < 3:
-        return
-    g.put(2, 33, "$ git log --oneline", "dim")
-    for i, (sha, msg) in enumerate(GIT):
-        if i < s["git"]:
-            g.put(2, 34 + i, sha, "orange")
-            g.put(10, 34 + i, msg, "fg")
-
-
-def render(s, font, cw, ch):
+def draw(s):
     g = Grid()
-    draw_banner(g, s["banner"])
-    g.put((COLS - len(SUBTITLE)) // 2, 7, SUBTITLE[: s["sub"]], "dim")
-    draw_pipeline(g, s["phase"])
-    draw_loop(g, s["phase"], s["step"])
-    draw_panel(g, s)
-    draw_git(g, s)
-    if s["review"]:
-        g.put(2, 38, "review: " + ("1 blocker found" if s["review"] == 1 else "fixed once, recheck passed"),
-              "red" if s["review"] == 1 else "green")
-    if s["report"]:
-        g.put(2, 38, "report: all checks observed.  Risk: item 3.  Push and PR wait for your word.", "green")
-    img = Image.new("RGB", (COLS * cw + 16, ROWS * ch + 16), BG)
+    g.put(2, 1, TITLE[: s["title"]], "hi")
+    g.put(2, 2, "\u2500" * len(TITLE), "lo")
+    g.put(2, 3, TAGLINE[: s["tag"]], "mid")
+
+    x = 2
+    for i, name in enumerate(PHASES):
+        tone = "mid" if i < s["phase"] else "hi" if i == s["phase"] else "lo"
+        g.put(x, 6, name, tone)
+        if i == s["phase"]:
+            g.put(x, 7, "\u2500" * len(name), "hi")
+        x += len(name)
+        if i < len(PHASES) - 1:
+            g.put(x + 1, 6, "\u203a", "lo")
+            x += 3
+
+    if 0 <= s["phase"] < len(PHASES):
+        g.put(2, 9, NOW[s["phase"]], "mid")
+
+    if s["phase"] >= 3:
+        g.put(2, 11, "specs", "mid")
+        g.put(10, 11, "S1  S2  S3"[: s["specs"] * 4 - 2] if s["specs"] else "", "hi")
+        g.put(2, 12, "tasks", "mid")
+        for i, (tid, text, sha) in enumerate(TASKS):
+            st = s["tasks"][i]
+            box = "[x]" if st == 2 else "[\u00b7]" if st == 1 else "[ ]"
+            g.put(10, 12 + i, f"{box} {tid}  {text}", "hi" if st else "lo")
+            if st == 2:
+                g.put(46, 12 + i, sha, "mid")
+        g.put(2, 16, "log", "mid")
+        for i in range(s["log"]):
+            g.put(10, 16 + i, LOGS[i], "hi" if i == s["log"] - 1 else "mid")
+    return g
+
+
+def render(s, font, cw, ch, bg, tones):
+    g = draw(s)
+    img = Image.new("RGB", (COLS * cw + PAD_X * 2, ROWS * ch + PAD_Y * 2), bg)
     d = ImageDraw.Draw(img)
     for y, row in enumerate(g.cells):
-        for x, (c, color) in enumerate(row):
+        for x, (c, tone) in enumerate(row):
             if c != " ":
-                d.text((8 + x * cw, 8 + y * ch), c, font=font, fill=PALETTE[color])
+                d.text((PAD_X + x * cw, PAD_Y + y * ch), c, font=font, fill=tones[tone])
     return img
 
 
-def build_palette():
-    colors = [BG]
-    for rgb in PALETTE.values():
-        for a in (0.25, 0.5, 0.75, 1.0):
-            colors.append(tuple(int(BG[i] + (rgb[i] - BG[i]) * a) for i in range(3)))
+def build_palette(bg, tones):
+    colors = [bg]
+    for rgb in tones.values():
+        for a in (0.2, 0.4, 0.6, 0.8, 1.0):
+            colors.append(tuple(int(bg[i] + (rgb[i] - bg[i]) * a) for i in range(3)))
     flat = [v for c in colors for v in c]
     flat += [0] * (768 - len(flat))
     pal = Image.new("P", (1, 1))
@@ -229,7 +130,7 @@ def build_palette():
 
 
 def timeline():
-    s = dict(banner=0, sub=0, phase=-1, step=-1, specs=0, tasks=[0, 0, 0], log=0, git=0, review=0, report=0)
+    s = dict(title=0, tag=0, phase=-1, specs=0, tasks=[0, 0, 0], log=0)
     frames = []
 
     def emit(n=1, ms=110, **kw):
@@ -237,56 +138,54 @@ def timeline():
         for _ in range(n):
             frames.append((deepcopy(s), ms))
 
-    emit(2, 200)
+    emit(2, 250)
     for i in range(1, len(TITLE) + 1):
-        emit(1, 70, banner=i)
-    for i in range(0, len(SUBTITLE) + 1, 4):
-        emit(1, 40, sub=i)
-    emit(1, 40, sub=len(SUBTITLE))
-    for p in range(0, 3):
-        emit(3, 150, phase=p)
-    emit(3, 150, phase=3)
+        emit(1, 55, title=i)
+    for i in range(0, len(TAGLINE) + 1, 3):
+        emit(1, 35, tag=i)
+    emit(1, 300, tag=len(TAGLINE))
+    for p in range(0, 4):
+        emit(1, 380, phase=p)
     for i in range(1, 4):
-        emit(2, 150, specs=i, log=i, git=1 if i == 3 else 0)
-    emit(2, 150, phase=4)
+        emit(1, 170, specs=i)
+    emit(1, 250, log=1)
+    emit(1, 400, log=2)
+    emit(1, 380, phase=4)
     for k in range(2):
         s["tasks"][k] = 1
-        for step in range(len(LOOP)):
-            emit(2, 130, step=step)
+        emit(1, 450)
         s["tasks"][k] = 2
-        emit(2, 150, step=len(LOOP), log=4 + k, git=2 + k)
-        emit(1, 100, step=-1)
-    emit(3, 150, phase=5, step=-1)
+        emit(1, 300, log=3 + k)
+    emit(1, 380, phase=5)
     s["tasks"][2] = 1
-    emit(5, 160, review=1)
-    emit(5, 160, review=2)
+    emit(1, 450)
     s["tasks"][2] = 2
-    emit(3, 150, log=6, git=4, review=0)
-    emit(1, 4000, phase=6, report=1)
-    emit(1, 4000, phase=7, report=1)
+    emit(1, 300, log=5)
+    emit(1, 380, phase=6)
+    emit(1, 3500, phase=7)
     return frames
 
 
 def main():
-    out = "docs/assets/feature-ledger.gif"
-    png = None
     args = sys.argv[1:]
+    light = "--light" in args
+    args = [a for a in args if a != "--light"]
+    png = None
     if "--png" in args:
-        png = args[args.index("--png") + 1]
-        args = [a for i, a in enumerate(args) if a != "--png" and (i == 0 or args[i - 1] != "--png")]
-    if args:
-        out = args[0]
+        i = args.index("--png")
+        png = args[i + 1]
+        del args[i : i + 2]
+    out = args[0] if args else "docs/assets/feature-ledger.gif"
+
+    bg, tones = theme(light)
     font = load_font()
-    cw = int(round(font.getlength("M")))
-    ch = FONT_SIZE + 4
-    pal = build_palette()
-    frames, durations = [], []
-    for state, ms in timeline():
-        img = render(state, font, cw, ch).quantize(palette=pal, dither=Image.Dither.NONE)
-        frames.append(img)
-        durations.append(ms)
+    cw, ch = int(round(font.getlength("M"))), FONT_SIZE + 5
+    pal = build_palette(bg, tones)
+    states = timeline()
+    frames = [render(st, font, cw, ch, bg, tones).quantize(palette=pal, dither=Image.Dither.NONE) for st, _ in states]
+    durations = [ms for _, ms in states]
     if png:
-        render(timeline()[-1][0], font, cw, ch).save(png)
+        render(states[-1][0], font, cw, ch, bg, tones).save(png)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, disposal=1)
     print(f"wrote {out}: {len(frames)} frames, {os.path.getsize(out) // 1024} KiB")

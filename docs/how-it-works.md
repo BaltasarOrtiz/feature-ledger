@@ -141,4 +141,5 @@ report: observed results, failures, next step
 ```bash
 python tools/make-banner.py                       # writes docs/assets/feature-ledger.gif
 python tools/make-banner.py out.gif --png last.png   # also saves the final frame
+python tools/make-banner.py --light                  # black on white variant
 ```
