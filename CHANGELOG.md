@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `docs/how-it-works.md` with the loop, sequence and task-state diagrams.
+- Add the animated ASCII banner and the script that generates it.
+
 ## 0.1.0
 
 - First release: the `feature-ledger` skill (loop, twelve hard rules, high-risk list).

@@ -16,6 +16,10 @@
 - [Closure](skills/feature-ledger/references/closure.md): verification, probe, review, correction bound
 - [Harness adaptation](skills/feature-ledger/references/harness-adaptation.md): capability map, install locations, fallbacks
 
+## Diagrams
+
+- [How the agent works](docs/how-it-works.md): loop, sequence, task states, what is written where (Mermaid plus plain text)
+
 ## Assets and tools
 
 - [Template](skills/feature-ledger/assets/ledger-template.md)
