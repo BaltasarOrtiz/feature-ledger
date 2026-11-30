@@ -36,8 +36,7 @@ The ledger fixes the cause, not the symptom. Resuming means reading one file and
 ## Install
 
 The skill is the folder [`skills/feature-ledger`](skills/feature-ledger). Install it with whichever
-route your agent supports. The repository is private, so every route needs git access to it
-(`gh auth login`, an SSH key, or a credential helper).
+route your agent supports.
 
 ### `npx skills` (works across many agents)
 
