@@ -1,0 +1,25 @@
+name: Check skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: SKILL.md frontmatter is valid
+        run: node tests/frontmatter.mjs
+      - name: Scripts parse
+        run: |
+          node --check skills/feature-ledger/scripts/ledger-check.mjs
+          node --check skills/feature-ledger/scripts/new-ledger.mjs
+      - name: Linter tests
+        run: node --test
+      - name: Example and template pass the linter
+        run: node skills/feature-ledger/scripts/ledger-check.mjs --strict skills/feature-ledger/assets/examples/csv-export.md skills/feature-ledger/assets/ledger-template.md
